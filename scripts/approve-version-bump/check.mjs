@@ -20,6 +20,8 @@ function readVersion(text) {
 // The text comparison is stricter than comparing parsed JSON, which hides duplicated keys.
 const withoutVersion = (text) => text.replace(VERSION_LINE, '$1X$5');
 
+const versionLines = (text) => (text.match(VERSION_LINE) ?? []).join('\n');
+
 const isNewer = (a, b) => {
   const i = a.findIndex((n, k) => n !== b[k]);
   return i !== -1 && a[i] > b[i];
@@ -29,11 +31,12 @@ const isNewer = (a, b) => {
  * @param {{ path: string, status: string, before: string, after: string, onMain: string }[]} files
  *   before: content where the branch started. after: content in the pull request.
  *   onMain: content on main right now.
- * @returns {{ approve: boolean, reasons: string[], bumps: string[] }}
+ * @returns {{ approve: boolean, versionChanged: boolean, reasons: string[], bumps: string[] }}
  */
 export function checkVersionBump(files) {
   const reasons = [];
   const bumps = [];
+  let versionChanged = false;
   if (!files.length) reasons.push('The pull request changes no files.');
 
   for (const { path, status, before, after, onMain } of files) {
@@ -45,6 +48,7 @@ export function checkVersionBump(files) {
       reasons.push(`${path} was ${status}, not modified.`);
       continue;
     }
+    if (versionLines(before) !== versionLines(after)) versionChanged = true;
     const next = readVersion(after);
     const current = readVersion(onMain);
     if (!readVersion(before) || !next || !current) {
@@ -65,5 +69,5 @@ export function checkVersionBump(files) {
     }
     bumps.push(`${path}: ${current.join('.')} → ${next.join('.')}`);
   }
-  return { approve: reasons.length === 0, reasons, bumps };
+  return { approve: reasons.length === 0, versionChanged, reasons, bumps };
 }

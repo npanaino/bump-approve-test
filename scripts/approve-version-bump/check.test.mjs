@@ -62,3 +62,10 @@ it('rejects a bump that main already passed', () =>
   rejects([file({ onMain: pkg('1.4.0') })], /already on 1\.4\.0/));
 it('approves when main changed a dependency after the branch started', () =>
   assert.equal(checkVersionBump([file({ onMain: pkg('1.2.3', ',\n    "zod": "3.0.0"') })]).approve, true));
+it('tells a bump with something else from a change without a bump', () => {
+  const other = ',\n    "zod": "3.0.0"';
+  const changed = (after) => checkVersionBump([file({ after })]).versionChanged;
+  assert.equal(changed(pkg('1.3.0', other)), true);
+  assert.equal(changed(pkg('1.3.0-beta')), true);
+  assert.equal(changed(pkg('1.2.3', other)), false);
+});

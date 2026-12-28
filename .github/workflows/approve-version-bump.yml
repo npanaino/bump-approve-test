@@ -8,7 +8,7 @@ name: approve-version-bump
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [trial]
+    branches: [trial2]
     paths:
       - api/package.json
       - apps/web/package.json
@@ -44,4 +44,4 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          MAIN_REF: trial
+          MAIN_REF: trial2
