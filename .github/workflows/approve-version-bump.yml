@@ -9,7 +9,7 @@ name: approve-version-bump
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [trial3]
+    branches: [trial4]
     paths:
       - api/package.json
       - apps/web/package.json
@@ -40,10 +40,8 @@ jobs:
           persist-credentials: false
       - run: node scripts/approve-version-bump/index.mjs --approve
         env:
-          # For the first trial. The final version should use the token of a GitHub App
-          # (see the README) so that no other workflow can approve pull requests.
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          MAIN_REF: trial3
+          MAIN_REF: trial4
