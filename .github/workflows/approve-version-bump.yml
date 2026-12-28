@@ -1,5 +1,6 @@
 # Approves a pull request when the only thing it changes is the version of one or more apps.
-# Anything else is left for a person to review.
+# Anything else is left for a person to review. Once approved, the pull request gets the
+# version-bump label, and recheck-version-bump.yml checks every new commit instead of this one.
 #
 # pull_request_target runs this file and the script as they are on main, never the copy in the
 # pull request. Do not check out or run code from the pull request here.
@@ -8,7 +9,7 @@ name: approve-version-bump
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [trial2]
+    branches: [trial3]
     paths:
       - api/package.json
       - apps/web/package.json
@@ -27,6 +28,7 @@ jobs:
   approve:
     if: >-
       !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'version-bump') &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -44,4 +46,4 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          MAIN_REF: trial2
+          MAIN_REF: trial3

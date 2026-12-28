@@ -1,0 +1,44 @@
+# Checks again a pull request that approve-version-bump.yml approved, on every new commit, and
+# takes the approval back if it no longer changes only app versions.
+#
+# It has no path filter on purpose: a commit that removes the bump and adds other code leaves
+# the pull request without any app package.json, and the first workflow would not run.
+# Without the version-bump label the job is skipped, so other pull requests use no minutes.
+#
+# pull_request_target runs this file and the script as they are on main, never the copy in the
+# pull request. Do not check out or run code from the pull request here.
+name: recheck-version-bump
+
+on:
+  pull_request:
+    types: [synchronize, reopened, ready_for_review]
+    branches: [trial3]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  recheck:
+    # Drafts are checked too: they keep the approval they already had.
+    if: contains(github.event.pull_request.labels.*.name, 'version-bump')
+    concurrency:
+      group: recheck-version-bump-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: scripts/approve-version-bump
+          persist-credentials: false
+      - run: node scripts/approve-version-bump/index.mjs --approve
+        env:
+          # For the first trial. The final version should use the token of a GitHub App
+          # (see the README) so that no other workflow can approve pull requests.
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MAIN_REF: trial3
