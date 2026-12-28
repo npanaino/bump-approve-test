@@ -1,0 +1,46 @@
+# Approves a pull request when the only thing it changes is the version of one or more apps.
+# Anything else is left for a person to review.
+#
+# pull_request_target runs this file and the script as they are on main, never the copy in the
+# pull request. Do not check out or run code from the pull request here.
+name: approve-version-bump
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths:
+      - api/package.json
+      - apps/web/package.json
+      - apps/admin/package.json
+      - apps/docs/package.json
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: approve-version-bump-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  approve:
+    if: >-
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          sparse-checkout: scripts/approve-version-bump
+          persist-credentials: false
+      - run: node scripts/approve-version-bump/index.mjs --approve
+        env:
+          # For the first trial. The final version should use the token of a GitHub App
+          # (see the README) so that no other workflow can approve pull requests.
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
