@@ -8,8 +8,8 @@ name: approve-version-bump
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [trial4]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    branches: [trial5]
     paths:
       - api/package.json
       - apps/web/package.json
@@ -20,16 +20,19 @@ permissions:
   contents: read
   pull-requests: write
 
-concurrency:
-  group: approve-version-bump-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   approve:
+    # "edited" also covers titles and descriptions: only a new base branch matters here.
     if: >-
       !github.event.pull_request.draft &&
       !contains(github.event.pull_request.labels.*.name, 'version-bump') &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base)
+    # Same group as recheck-version-bump.yml, so an older run never undoes a newer one. It has
+    # to be on the job: on the workflow, a skipped run would cancel the other one.
+    concurrency:
+      group: version-bump-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,4 +47,4 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          MAIN_REF: trial4
+          MAIN_REF: trial5

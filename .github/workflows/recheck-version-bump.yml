@@ -1,5 +1,7 @@
-# Checks again a pull request that approve-version-bump.yml approved, on every new commit, and
-# takes the approval back if it no longer changes only app versions.
+# Checks again a pull request that approve-version-bump.yml approved, on every new commit or
+# base branch, and takes the approval back if it no longer changes only app versions.
+# It also runs when a person adds or removes the version-bump label. Changes to the label made
+# by these workflows do not start a new run.
 #
 # It has no path filter on purpose: a commit that removes the bump and adds other code leaves
 # the pull request without any app package.json, and the first workflow would not run.
@@ -11,8 +13,8 @@ name: recheck-version-bump
 
 on:
   pull_request:
-    types: [synchronize, reopened, ready_for_review]
-    branches: [trial4]
+    types: [synchronize, reopened, ready_for_review, edited, labeled, unlabeled]
+    branches: [trial5]
 
 permissions:
   contents: read
@@ -21,9 +23,15 @@ permissions:
 jobs:
   recheck:
     # Drafts are checked too: they keep the approval they already had.
-    if: contains(github.event.pull_request.labels.*.name, 'version-bump')
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.label.name == 'version-bump' ||
+      (!github.event.label &&
+      contains(github.event.pull_request.labels.*.name, 'version-bump') &&
+      (github.event.action != 'edited' || github.event.changes.base)))
+    # Same group as approve-version-bump.yml, so an older run never undoes a newer one.
     concurrency:
-      group: recheck-version-bump-${{ github.event.pull_request.number }}
+      group: version-bump-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -39,4 +47,4 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          MAIN_REF: trial4
+          MAIN_REF: trial5

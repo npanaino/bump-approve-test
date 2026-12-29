@@ -8,7 +8,8 @@ export const ALLOWED_FILES = [
 ];
 
 // The app's own version: a top-level key, so exactly two spaces of indentation.
-const VERSION_LINE = /^( {2}"version": ")(\d+)\.(\d+)\.(\d+)(",?\r?)$/gm;
+const VERSION_LINE =
+  /^( {2}"version": ")(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(",?\r?)$/gm;
 
 function readVersion(text) {
   const matches = [...text.matchAll(VERSION_LINE)];
@@ -48,7 +49,9 @@ export function checkVersionBump(files) {
     const next = readVersion(after);
     const current = readVersion(onMain);
     if (!readVersion(before) || !next || !current) {
-      reasons.push(`${path} does not have one version in MAJOR.MINOR.PATCH format.`);
+      reasons.push(
+        `${path} does not have one version in MAJOR.MINOR.PATCH format.`
+      );
       continue;
     }
     if (withoutVersion(before) !== withoutVersion(after)) {
@@ -60,7 +63,9 @@ export function checkVersionBump(files) {
       continue;
     }
     if (!isNewer(next, current)) {
-      reasons.push(`${path} goes to ${next.join('.')}, but main is already on ${current.join('.')}.`);
+      reasons.push(
+        `${path} goes to ${next.join('.')}, but main is already on ${current.join('.')}.`
+      );
       continue;
     }
     bumps.push(`${path}: ${current.join('.')} → ${next.join('.')}`);
